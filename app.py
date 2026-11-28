@@ -276,6 +276,21 @@ def run_setup(pending=None) -> None:
                 + "Empty = default: " + core.emulator_defaults(path)
             )
 
+    # Picking another emulator fills the arguments field with its default, as long as the field is empty or
+    # still holds the default of the previous emulator (a hand-written value stays).
+    auto_args = [vars_["emulator_args"].get().strip() and core.emulator_defaults(vars_["emulator_path"].get().strip())]
+
+    def fill_args(*_):
+        path = vars_["emulator_path"].get().strip()
+        current = vars_["emulator_args"].get().strip()
+        if not path or (current and current != auto_args[0] and current != '"{rom}"'):
+            return
+        new = core.emulator_defaults(path)
+        auto_args[0] = new
+        if current != new:
+            vars_["emulator_args"].set(new)
+
+    vars_["emulator_path"].trace_add("write", fill_args)
     for k in ("emulator_path", "emulator_args"):
         vars_[k].trace_add("write", update_hint)
     vars_["target"].trace_add("write", show_target)
